@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Strength Checker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        .password-input {
+            width: 100%;
+            padding: 15px 45px 15px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .password-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            transition: opacity 0.3s;
+        }
+
+        .toggle-password:hover {
+            opacity: 0.7;
+        }
+
+        .strength-meter {
+            margin-bottom: 20px;
+        }
+
+        .strength-bar-bg {
+            background: #f0f0f0;
+            height: 8px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .strength-bar {
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            transition: all 0.5s ease;
+            background: #ddd;
+        }
+
+        .strength-bar.weak {
+            background: linear-gradient(90deg, #ff6b6b, #ee5a6f);
+        }
+
+        .strength-bar.medium {
+            background: linear-gradient(90deg, #ffd93d, #f6c23e);
+        }
+
+        .strength-bar.strong {
+            background: linear-gradient(90deg, #51cf66, #37b24d);
+        }
+
+        .strength-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .strength-label {
+            font-weight: 600;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .strength-score {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .feedback {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+        }
+
+        .feedback-text {
+            color: #495057;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .suggestions {
+            background: #fff3cd;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #ffc107;
+        }
+
+        .suggestions h3 {
+            color: #856404;
+            margin-bottom: 12px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .suggestion-list {
+            list-style: none;
+        }
+
+        .suggestion-list li {
+            color: #856404;
+            margin-bottom: 8px;
+            padding-left: 25px;
+            position: relative;
+            font-size: 14px;
+        }
+
+        .suggestion-list li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+        }
+
+        .requirements {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .requirement {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            color: #666;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .requirement.met {
+            color: #37b24d;
+            background: #d3f9d8;
+        }
+
+        .requirement .icon {
+            font-size: 16px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .pulse {
+            animation: pulse 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Password Strength Checker</h1>
+        <p class="subtitle">Create a strong and secure password</p>
+
+        <div class="input-group">
+            <input 
+                type="password" 
+                id="passwordInput" 
+                class="password-input" 
+                placeholder="Enter your password..."
+                autocomplete="off"
+            >
+            <button class="toggle-password" id="togglePassword">👁️</button>
+        </div>
+
+        <div class="strength-meter">
+            <div class="strength-bar-bg">
+                <div class="strength-bar" id="strengthBar"></div>
+            </div>
+            <div class="strength-info">
+                <span class="strength-label" id="strengthLabel">Enter a password</span>
+                <span class="strength-score" id="strengthScore"></span>
+            </div>
+        </div>
+
+        <div class="feedback" id="feedback">
+            <p class="feedback-text" id="feedbackText">Start typing to see password strength...</p>
+        </div>
+
+        <div class="requirements">
+            <div class="requirement" id="reqLength">
+                <span class="icon">⭕</span>
+                <span>8+ characters</span>
+            </div>
+            <div class="requirement" id="reqUppercase">
+                <span class="icon">⭕</span>
+                <span>Uppercase letter</span>
+            </div>
+            <div class="requirement" id="reqLowercase">
+                <span class="icon">⭕</span>
+                <span>Lowercase letter</span>
+            </div>
+            <div class="requirement" id="reqNumber">
+                <span class="icon">⭕</span>
+                <span>Number</span>
+            </div>
+            <div class="requirement" id="reqSpecial">
+                <span class="icon">⭕</span>
+                <span>Special character</span>
+            </div>
+        </div>
+
+        <div class="suggestions hidden" id="suggestions">
+            <h3>💡 Suggestions</h3>
+            <ul class="suggestion-list" id="suggestionList"></ul>
+        </div>
+    </div>
+
+    <script>
+        // Get all DOM elements
+        const passwordInput = document.getElementById('passwordInput');
+        const togglePassword = document.getElementById('togglePassword');
+        const strengthBar = document.getElementById('strengthBar');
+        const strengthLabel = document.getElementById('strengthLabel');
+        const strengthScore = document.getElementById('strengthScore');
+        const feedbackText = document.getElementById('feedbackText');
+        const suggestions = document.getElementById('suggestions');
+        const suggestionList = document.getElementById('suggestionList');
+
+        // Requirement elements
+        const reqLength = document.getElementById('reqLength');
+        const reqUppercase = document.getElementById('reqUppercase');
+        const reqLowercase = document.getElementById('reqLowercase');
+        const reqNumber = document.getElementById('reqNumber');
+        const reqSpecial = document.getElementById('reqSpecial');
+
+        // Toggle password visibility
+        togglePassword.addEventListener('click', function() {
+            const type = passwordInput.type === 'password' ? 'text' : 'password';
+            passwordInput.type = type;
+            this.textContent = type === 'password' ? '👁️' : '🙈';
+        });
+
+        // Main function to check password strength in real-time
+        passwordInput.addEventListener('input', function() {
+            const password = this.value;
+            
+            // If password is empty, reset everything
+            if (password.length === 0) {
+                resetChecker();
+                return;
+            }
+
+            // Check all requirements
+            const checks = {
+                length: password.length >= 8,
+                uppercase: /[A-Z]/.test(password),
+                lowercase: /[a-z]/.test(password),
+                number: /[0-9]/.test(password),
+                special: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)
+            };
+
+            // Update requirement indicators
+            updateRequirement(reqLength, checks.length);
+            updateRequirement(reqUppercase, checks.uppercase);
+            updateRequirement(reqLowercase, checks.lowercase);
+            updateRequirement(reqNumber, checks.number);
+            updateRequirement(reqSpecial, checks.special);
+
+            // Calculate strength score (0-100)
+            let score = 0;
+            
+            // Length scoring (up to 40 points)
+            if (password.length >= 8) score += 20;
+            if (password.length >= 12) score += 10;
+            if (password.length >= 16) score += 10;
+
+            // Character variety scoring (60 points total)
+            if (checks.uppercase) score += 15;
+            if (checks.lowercase) score += 15;
+            if (checks.number) score += 15;
+            if (checks.special) score += 15;
+
+            // Determine strength level
+            let strength = 'weak';
+            let strengthText = '🔴 Weak';
+            let feedback = '';
+            let tips = [];
+
+            if (score < 40) {
+                strength = 'weak';
+                strengthText = '🔴 Weak';
+                feedback = 'Your password needs improvement. Add more variety and length! 💪';
+                
+                if (!checks.length) tips.push('Use at least 8 characters');
+                if (!checks.uppercase) tips.push('Add uppercase letters (A-Z)');
+                if (!checks.lowercase) tips.push('Add lowercase letters (a-z)');
+                if (!checks.number) tips.push('Include numbers (0-9)');
+                if (!checks.special) tips.push('Use special characters (!@#$%...)');
+                
+            } else if (score < 70) {
+                strength = 'medium';
+                strengthText = '🟡 Medium';
+                feedback = 'Good start! Add a bit more complexity to make it stronger. 🌟';
+                
+                if (!checks.length && password.length < 12) tips.push('Make it longer (12+ characters recommended)');
+                if (!checks.special) tips.push('Add special characters for extra security');
+                if (!checks.number) tips.push('Include some numbers');
+                if (!checks.uppercase || !checks.lowercase) tips.push('Mix uppercase and lowercase letters');
+                
+            } else {
+                strength = 'strong';
+                strengthText = '🟢 Strong';
+                feedback = 'Excellent! Your password is strong and secure! 🔒✨';
+            }
+
+            // Update the UI
+            strengthBar.style.width = score + '%';
+            strengthBar.className = 'strength-bar ' + strength;
+            strengthBar.classList.add('pulse');
+            setTimeout(() => strengthBar.classList.remove('pulse'), 500);
+
+            strengthLabel.textContent = strengthText;
+            strengthScore.textContent = score + '/100';
+            feedbackText.textContent = feedback;
+
+            // Show/hide suggestions
+            if (tips.length > 0) {
+                suggestions.classList.remove('hidden');
+                suggestionList.innerHTML = tips.map(tip => `<li>${tip}</li>`).join('');
+            } else {
+                suggestions.classList.add('hidden');
+            }
+        });
+
+        // Helper function to update requirement status
+        function updateRequirement(element, isMet) {
+            const icon = element.querySelector('.icon');
+            if (isMet) {
+                element.classList.add('met');
+                icon.textContent = '✅';
+            } else {
+                element.classList.remove('met');
+                icon.textContent = '⭕';
+            }
+        }
+
+        // Reset checker to initial state
+        function resetChecker() {
+            strengthBar.style.width = '0%';
+            strengthBar.className = 'strength-bar';
+            strengthLabel.textContent = 'Enter a password';
+            strengthScore.textContent = '';
+            feedbackText.textContent = 'Start typing to see password strength...';
+            suggestions.classList.add('hidden');
+            
+            // Reset all requirements
+            updateRequirement(reqLength, false);
+            updateRequirement(reqUppercase, false);
+            updateRequirement(reqLowercase, false);
+            updateRequirement(reqNumber, false);
+            updateRequirement(reqSpecial, false);
+        }
+    </script>
+</body>
+</html>
